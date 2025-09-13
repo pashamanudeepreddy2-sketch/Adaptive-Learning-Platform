@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Learning Platform</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        header { text-align: center; margin-bottom: 30px; }
+        section { margin-bottom: 40px; border: 1px solid #ccc; padding: 20px; border-radius: 5px; }
+        h2 { color: #333; }
+        input[type="file"] { margin: 10px 0; }
+        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        #document-content { margin-top: 20px; white-space: pre-wrap; background-color: #f9f9f9; padding: 10px; border-radius: 5px; }
+        #quiz { margin-top: 20px; }
+        .question { margin-bottom: 15px; }
+        .analytics { display: flex; justify-content: space-around; }
+        .analytics div { text-align: center; }
+        #recommendations { margin-top: 20px; background-color: #e9ecef; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Adaptive Learning Platform</h1>
+        <p>Personalized study system with document processing, assessments, analytics, and AI-driven recommendations.</p>
+    </header>
+
+    <section id="document-processing">
+        <h2>Document Processing</h2>
+        <input type="file" id="file-input" accept=".txt">
+        <button onclick="processDocument()">Process Document</button>
+        <div id="document-content"></div>
+    </section>
+
+    <section id="assessment">
+        <h2>Automated Assessment Generation</h2>
+        <button onclick="generateAssessment()">Generate Assessment</button>
+        <div id="quiz"></div>
+        <button onclick="submitQuiz()">Submit Quiz</button>
+        <div id="score"></div>
+    </section>
+
+    <section id="analytics">
+        <h2>Progress Analytics</h2>
+        <div class="analytics">
+            <div>
+                <h3>Total Attempts</h3>
+                <p id="total-attempts">0</p>
+            </div>
+            <div>
+                <h3>Average Score</h3>
+                <p id="average-score">0%</p>
+            </div>
+            <div>
+                <h3>Time Spent</h3>
+                <p id="time-spent">0 min</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="recommendations">
+        <h2>AI-Driven Study Recommendations</h2>
+        <div id="recommendations-content">Upload a document and take an assessment to get personalized recommendations.</div>
+    </section>
+
+    <script>
+        let documentText = '';
+        let quizQuestions = [];
+        let startTime = null;
+        let progress = JSON.parse(localStorage.getItem('progress')) || { attempts: 0, scores: [], timeSpent: 0 };
+
+        function processDocument() {
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    documentText = e.target.result;
+                    document.getElementById('document-content').textContent = documentText;
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function generateAssessment() {
+            if (!documentText) {
+                alert('Please process a document first.');
+                return;
+            }
+            // Simple quiz generation: extract sentences and create questions
+            const sentences = documentText.split('.').filter(s => s.trim().length > 10);
+            quizQuestions = sentences.slice(0, 5).map((sentence, index) => ({
+                question: `What is the main idea of: "${sentence.trim()}."`,
+                answer: 'Sample answer' // In real AI, this would be generated
+            }));
+            displayQuiz();
+            startTime = Date.now();
+        }
+
+        function displayQuiz() {
+            const quizDiv = document.getElementById('quiz');
+            quizDiv.innerHTML = '';
+            quizQuestions.forEach((q, index) => {
+                quizDiv.innerHTML += `
+                    <div class="question">
+                        <p>${index + 1}. ${q.question}</p>
+                        <textarea id="answer-${index}" rows="3" placeholder="Your answer"></textarea>
+                    </div>
+                `;
+            });
+        }
+
+        function submitQuiz() {
+            if (quizQuestions.length === 0) return;
+            const endTime = Date.now();
+            const timeTaken = (endTime - startTime) / 60000; // minutes
+            progress.attempts++;
+            progress.timeSpent += timeTaken;
+            // Simple scoring: assume all correct for demo
+            const score = 100; // In real AI, evaluate answers
+            progress.scores.push(score);
+            localStorage.setItem('progress', JSON.stringify(progress));
+            document.getElementById('score').textContent = `Your score: ${score}%`;
+            updateAnalytics();
+            generateRecommendations(score);
+        }
+
+        function updateAnalytics() {
+            document.getElementById('total-attempts').textContent = progress.attempts;
+            const avgScore = progress.scores.reduce((a, b) => a + b, 0) / progress.scores.length;
+            document.getElementById('average-score').textContent = `${avgScore.toFixed(1)}%`;
+            document.getElementById('time-spent').textContent = `${progress.timeSpent.toFixed(1)} min`;
+        }
+
+        function generateRecommendations(score) {
+            let rec = '';
+            if (score >= 80) {
+                rec = 'Great job! Try more advanced topics or review weak areas.';
+            } else {
+                rec = 'Focus on understanding key concepts. Review the document and try again.';
+            }
+            document.getElementById('recommendations-content').textContent = rec;
+        }
+
+        // Load analytics on page load
+        updateAnalytics();
+    </script>
+</body>
+</html>
